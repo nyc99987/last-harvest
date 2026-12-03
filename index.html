@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Last Harvest 果園博弈 — 5×10 Poison Apple Strategy Game</title>
+  <meta name="description" content="Can you outsmart the Unbeatable AI on a 5x10 orchard crate? Slice rectangles of sweet apples and trap your rival with the final Poison Apple. 支援繁體中文與英文切換。" />
+  <meta property="og:title" content="Last Harvest 果園博弈 — 5×10 毒蘋果策略對決" />
+  <meta property="og:description" content="48 out of 49 opening moves lose against the Unbeatable AI—yet Player 1 can always win. 支援雙人連結對弈與繁體中文！" />
+  <meta property="og:type" content="website" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Last Harvest" />
+  <meta name="theme-color" content="#F7F1E6" />
+  <style>
+    /* Scoped Warm Orchard Design System (Zero external dependencies, no :root overrides) */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+
+    .orchard-shell {
+      --bg-canvas: #F7F1E6;
+      --bg-canvas-accent: #EDE1CC;
+      --surface-card: #FCF9F3;
+      --surface-subtle: #EFE6D6;
+      --surface-pill: #E6D9C3;
+      --border-line: rgba(92, 58, 30, 0.14);
+      --border-strong: rgba(92, 58, 30, 0.28);
+
+      --ink-primary: #2B1D12;
+      --ink-secondary: #69513E;
+      --ink-muted: #8E7560;
+
+      --accent-crimson: #C83728;
+      --accent-amber: #C6781B;
+      --accent-amber-soft: rgba(217, 142, 38, 0.20);
+      --accent-sage: #467034;
+      --accent-sage-soft: rgba(70, 112, 52, 0.16);
+
+      --crate-rim-top: #C79563;
+      --crate-rim-bottom: #9D6B3D;
+      --crate-bed-top: #AD7B4C;
+      --crate-bed-bottom: #8E5F35;
+      --crate-slot: rgba(58, 32, 11, 0.22);
+      --crate-slot-inner: rgba(38, 19, 5, 0.32);
+      --crate-shadow: 0 18px 38px -12px rgba(62, 35, 14, 0.28), 0 4px 12px rgba(62, 35, 14, 0.12);
+      --coord-ink: rgba(255, 246, 232, 0.90);
+
+      min-height: 100vh;
+      padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(26px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Hiragino Sans CNS", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(120% 90% at 50% 0%, var(--bg-canvas) 0%, var(--bg-canvas-accent) 100%);
+      color: var(--ink-primary);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      transition: background 0.28s ease, color 0.28s ease;
+    }
+
+    .orchard-shell[data-ambiance="dusk"] {
+      --bg-canvas: #1D1510;
+      --bg-canvas-accent: #130D0A;
+      --surface-card: #281E17;
+      --surface-subtle: #33261D;
+      --surface-pill: #3E2F24;
+      --border-line: rgba(242, 218, 190, 0.13);
+      --border-strong: rgba(242, 218, 190, 0.28);
+
+      --ink-primary: #F6EDE2;
+      --ink-secondary: #C8B39E;
+      --ink-muted: #99826D;
+
+      --accent-crimson: #E04B3B;
+      --accent-amber: #E89C3A;
+      --accent-amber-soft: rgba(232, 156, 58, 0.22);
+      --accent-sage: #7BA862;
+      --accent-sage-soft: rgba(123, 168, 98, 0.20);
+
+      --crate-rim-top: #6D4B2F;
+      --crate-rim-bottom: #4A311D;
+      --crate-bed-top: #593C25;
+      --crate-bed-bottom: #3E2817;
+      --crate-slot: rgba(15, 8, 3, 0.44);
+      --crate-slot-inner: rgba(8, 4, 1, 0.58);
+      --crate-shadow: 0 22px 44px -10px rgba(0, 0, 0, 0.62), 0 4px 14px rgba(0, 0, 0, 0.4);
+      --coord-ink: rgba(246, 233, 215, 0.82);
+    }
+
+    .container { width: 100%; max-width: 880px; display: flex; flex-direction: column; gap: 13px; }
+    .serif-title { font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti TC", "Noto Serif TC", Palatino, Georgia, serif; letter-spacing: -0.02em; }
+
+    .top-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-crest {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(145deg, #D94130, #A52215);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 8px rgba(165, 34, 21, 0.26); flex-shrink: 0;
+    }
+    .brand-group h1 { margin: 0; font-size: clamp(1.22rem, 2.5vw, 1.5rem); line-height: 1.18; }
+    .subtitle { margin: 2px 0 0; font-size: 12px; color: var(--ink-secondary); line-height: 1.35; }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .warm-card {
+      background: var(--surface-card);
+      border: 1px solid var(--border-line);
+      box-shadow: 0 4px 14px -4px rgba(52, 30, 12, 0.07);
+      border-radius: 18px;
+    }
+
+    .warm-btn, .solid-btn {
+      appearance: none; border-radius: 12px; padding: 7px 12px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+    .warm-btn { background: var(--surface-card); border: 1px solid var(--border-line); color: var(--ink-primary); }
+    .warm-btn:hover:not(:disabled) { background: var(--surface-subtle); transform: translateY(-1px); }
+    .warm-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .solid-btn { border: none; color: #FFF; background: var(--accent-crimson); }
+    .solid-btn.sage { background: var(--accent-sage); }
+    .solid-btn:active, .warm-btn:active:not(:disabled) { transform: scale(0.97); }
+    .icon-btn { width: 34px; height: 34px; padding: 0; }
+
+    .lang-switch {
+      display: inline-flex; align-items: center;
+      background: var(--surface-pill); border: 1px solid var(--border-line);
+      border-radius: 12px; padding: 2px; gap: 2px;
+    }
+    .lang-opt {
+      appearance: none; border: none; background: transparent;
+      color: var(--ink-secondary); font-size: 12px; font-weight: 600;
+      padding: 5px 8px; border-radius: 9px; cursor: pointer; transition: all 0.14s ease;
+    }
+    .lang-opt.active { background: var(--surface-card); color: var(--ink-primary); box-shadow: 0 1px 4px rgba(35, 18, 5, 0.12); }
+
+    .mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (min-width: 640px) { .mode-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+    .mode-card {
+      appearance: none; background: var(--surface-card);
+      border: 1.5px solid var(--border-line); border-radius: 16px;
+      padding: 10px 11px; text-align: left; cursor: pointer; color: var(--ink-primary);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+      transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .mode-card:hover { transform: translateY(-1px); border-color: var(--border-strong); }
+    .mode-card.active { border-color: var(--accent-crimson); box-shadow: 0 6px 18px -6px rgba(200, 55, 40, 0.25), inset 0 0 0 1px var(--accent-crimson); }
+    .mode-card-top { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: 13px; font-weight: 700; gap: 4px; }
+    .mode-card-sub { font-size: 12px; color: var(--ink-secondary); line-height: 1.32; }
+
+    .sub-bar {
+      padding: 8px 12px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 8px; font-size: 12px;
+    }
+    .pill-group { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 11px; background: var(--surface-pill); }
+    .seg-pill {
+      appearance: none; border: none; background: transparent; color: var(--ink-secondary);
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .seg-pill.active { background: var(--surface-card); color: var(--ink-primary); font-weight: 600; box-shadow: 0 1px 4px rgba(40, 20, 5, 0.12); }
+    .quest-strip { display: flex; align-items: center; gap: 6px; overflow-x: auto; max-width: 100%; padding: 2px 0; scrollbar-width: none; }
+    .quest-strip::-webkit-scrollbar { display: none; }
+
+    .scoreboard { display: grid; grid-template-columns: 5fr 2fr 5fr; gap: 8px; }
+    .player-card {
+      background: var(--surface-card); border: 1.5px solid var(--border-line); border-radius: 16px;
+      padding: 9px 12px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; min-width: 0; transition: border-color 0.2s ease, opacity 0.2s ease;
+    }
+    .player-card.active-p1 { border-color: var(--accent-crimson); box-shadow: 0 4px 14px -4px rgba(200, 55, 40, 0.22); }
+    .player-card.active-p2 { border-color: var(--accent-amber); box-shadow: 0 4px 14px -4px rgba(198, 120, 27, 0.25); }
+    .player-card.inactive-turn { opacity: 0.72; }
+    .center-counter { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 6px 4px; }
+
+    .sensei-banner {
+      border-radius: 16px; padding: 10px 14px; font-size: 12.5px; line-height: 1.45;
+      background: var(--accent-amber-soft); border: 1px solid rgba(198, 120, 27, 0.38);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+
+    .cedar-crate {
+      background: linear-gradient(165deg, var(--crate-rim-top) 0%, var(--crate-rim-bottom) 100%);
+      box-shadow: var(--crate-shadow), inset 0 1px 1px rgba(255, 245, 230, 0.35);
+      border-radius: 22px; padding: clamp(10px, 2vw, 18px);
+      position: relative; border: 1px solid rgba(74, 43, 18, 0.28); overflow: visible;
+    }
+    .cedar-crate::before, .cedar-crate::after {
+      content: ""; position: absolute; width: 7px; height: 7px; border-radius: 999px;
+      background: radial-gradient(circle at 35% 35%, #F4D599, #9C6F2D);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.35); top: 10px; pointer-events: none;
+    }
+    .cedar-crate::before { left: 10px; }
+    .cedar-crate::after { right: 10px; }
+
+    .blitz-track { height: 5px; border-radius: 999px; background: rgba(35, 18, 5, 0.25); overflow: hidden; margin-bottom: 8px; }
+    .blitz-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #FFE082, #F57C00, #D32F2F); transition: width 0.1s linear; }
+
+    .col-coords {
+      display: grid; padding-left: 24px; padding-right: 12px; margin-bottom: 6px;
+      text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; font-weight: 600; color: var(--coord-ink);
+    }
+    .crate-body { display: flex; align-items: stretch; gap: 6px; }
+    .row-coords {
+      display: flex; flex-direction: column; justify-content: space-around;
+      width: 20px; text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; font-weight: 600; color: var(--coord-ink); flex-shrink: 0;
+    }
+    .crate-bed {
+      flex: 1;
+      background:
+        repeating-linear-gradient(90deg, rgba(255,235,205,0.025) 0px, rgba(255,235,205,0.025) 14px, rgba(40,20,5,0.025) 14px, rgba(40,20,5,0.025) 28px),
+        linear-gradient(180deg, var(--crate-bed-top) 0%, var(--crate-bed-bottom) 100%);
+      box-shadow: inset 0 4px 12px rgba(32, 16, 4, 0.38);
+      border-radius: 15px; padding: clamp(7px, 1.5vw, 14px);
+      position: relative; overflow: visible;
+    }
+    .board-grid { display: grid; gap: clamp(4px, 0.8vw, 8px); position: relative; }
+
+    .apple-cell {
+      aspect-ratio: 1 / 1; border-radius: 11px; position: relative;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: manipulation;
+    }
+    .apple-cell.is-empty { cursor: default; }
+    .apple-dimple {
+      position: absolute; inset: 12%; border-radius: 999px;
+      background: radial-gradient(circle at 50% 38%, var(--crate-slot) 0%, var(--crate-slot-inner) 100%);
+      box-shadow: inset 0 2px 4px rgba(15, 7, 2, 0.35), 0 1px 0 rgba(255, 235, 205, 0.14);
+      pointer-events: none;
+    }
+    .apple-sprite {
+      position: relative; width: 84%; height: 84%; z-index: 2;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease, opacity 0.2s ease;
+      filter: drop-shadow(0 4px 5px rgba(38, 16, 4, 0.36)); pointer-events: none;
+    }
+
+    .poison-tag {
+      position: absolute; top: -8px; left: -4px; z-index: 7;
+      background: #2C1638; color: #F7E8FF;
+      border: 1px solid rgba(232, 195, 255, 0.65);
+      font-size: 12px; line-height: 1.1; font-weight: 700;
+      padding: 2px 5px; border-radius: 7px; pointer-events: none; white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.38);
+    }
+    .poison-word { display: none; }
+    @media (min-width: 640px) { .poison-word { display: inline; } }
+
+    .apple-cell.in-slice .apple-sprite { transform: translateY(-4px) scale(1.07); filter: drop-shadow(0 8px 9px rgba(38, 16, 4, 0.44)) brightness(1.06); }
+    .apple-cell.in-poison-slice .apple-sprite { transform: translateY(-2px) scale(1.05) rotate(-5deg); }
+
+    .slice-box-overlay {
+      position: absolute; pointer-events: none; z-index: 12; border-radius: 13px;
+      border: 2.5px solid #FFF0B8; background: rgba(255, 214, 102, 0.22);
+      box-shadow: 0 0 0 1px rgba(95, 52, 10, 0.25), 0 8px 20px rgba(35, 16, 2, 0.22);
+      transition: left 0.08s ease, top 0.08s ease, width 0.08s ease, height 0.08s ease;
+    }
+    .slice-box-overlay.danger-slice { border-color: #FFB4A8; background: rgba(220, 62, 42, 0.28); }
+    .slice-box-overlay.ai-slice { border-color: #FFD180; background: rgba(255, 167, 38, 0.34); }
+
+    .slice-floating-tag {
+      position: absolute; top: -28px; left: 0;
+      background: #2B1D12; color: #FFF8EE;
+      font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 8px;
+      white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+    }
+    .slice-floating-tag.align-right { left: auto; right: 0; }
+
+    .apple-cell.last-ai-ghost::after {
+      content: ""; position: absolute; inset: 9%; border-radius: 9px;
+      border: 1.5px dashed rgba(255, 232, 195, 0.5); pointer-events: none;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 2px #FFE49E, 0 0 14px rgba(255, 212, 102, 0.78); }
+      50% { box-shadow: 0 0 0 4px #FFF5D6, 0 0 22px rgba(255, 212, 102, 0.98); }
+    }
+    .apple-cell.hint-glow { background: rgba(255, 215, 100, 0.30); animation: pulseGold 1.4s infinite ease-in-out; z-index: 6; }
+
+    .xray-badge { position: absolute; top: 5%; right: 5%; width: 11px; height: 11px; border-radius: 999px; z-index: 6; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,0.45); }
+    .xray-win { background: #6EE755; border: 1.5px solid #FFF; }
+    .xray-lose { background: rgba(35, 20, 10, 0.45); border: 1px solid rgba(255,255,255,0.28); }
+    .apple-cell.xray-dim .apple-sprite { opacity: 0.48; filter: saturate(0.6) drop-shadow(0 3px 4px rgba(38, 16, 4, 0.3)); }
+
+    @keyframes popHarvest {
+      0% { transform: translateY(0) scale(1); opacity: 1; }
+      40% { transform: translateY(-12px) scale(1.15) rotate(6deg); opacity: 0.95; }
+      100% { transform: translateY(8px) scale(0.15); opacity: 0; }
+    }
+    .apple-sprite.popping { animation: popHarvest 0.26s cubic-bezier(0.32, 0, 0.67, 0) forwards; }
+
+    @keyframes gentleAppear {
+      0% { transform: scale(0.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .apple-sprite.appearing { animation: gentleAppear 0.24s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+
+    .result-banner { padding: 15px 18px; border-width: 1.5px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .bottom-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .btn-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .dot-indicator { width: 8px; height: 8px; border-radius: 999px; background: var(--ink-muted); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(20, 12, 6, 0.58); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-sheet {
+      width: 100%; max-width: 470px; max-height: 88vh; overflow-y: auto;
+      padding: 22px; border-radius: 24px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .info-box { padding: 13px; border-radius: 15px; background: var(--surface-subtle); font-size: 13px; line-height: 1.5; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="orchardApp" class="orchard-shell" data-ambiance="daylight">
+    <div class="container">
+
+      <!-- 1. Header -->
+      <header class="top-header">
+        <div class="brand-group">
+          <div class="brand-crest" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="24" height="24">
+              <path d="M16 7c0-3 2.5-4.5 4.5-4.5" stroke="#F8E7C9" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <path d="M16.5 6.5c2.5-2.5 6.5-2 7.5 0.5-2.5 2-6 1.5-7.5-0.5z" fill="#A6D47A"/>
+              <path d="M16 9.5c-4.2-2.2-9.5 0.5-9.5 6.8 0 6.2 4.5 11.7 8.2 11.7 1.1 0 1.3-0.5 2.6 0 3.7 0 8.2-5.5 8.2-11.7 0-6.3-5.3-9-9.5-6.8z" fill="#FFF7EB"/>
+            </svg>
+          </div>
+          <div>
+            <h1 id="appTitle" class="serif-title">Last Harvest</h1>
+            <p id="appTagline" class="subtitle">Slice any down-right rectangle of apples · <strong>Whoever eats the Poison Apple loses!</strong></p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="lang-switch" role="group" aria-label="Language Switch">
+            <button id="langEnBtn" type="button" data-lang="en" class="lang-opt active">EN</button>
+            <button id="langZhBtn" type="button" data-lang="zh" class="lang-opt">繁中</button>
+          </div>
+          <button id="shareOpenBtn" type="button" class="solid-btn">🔗 Share / Invite</button>
+          <button id="guideBtn" type="button" class="warm-btn">How to Win</button>
+          <button id="soundBtn" type="button" class="warm-btn icon-btn" aria-label="Toggle Sound"><span id="soundIcon">🔊</span></button>
+          <button id="themeBtn" type="button" class="warm-btn icon-btn" aria-label="Toggle Theme"><span id="themeIcon">🌙</span></button>
+        </div>
+      </header>
+
+      <!-- 2. 4 Mode Cards -->
+      <nav class="mode-grid" aria-label="Game Modes">
+        <button id="modeClassicCard" type="button" data-mode="classic" class="mode-card active">
+          <div class="mode-card-top">
+            <span id="modeClassicTitle">🍎 Classic 5×10</span>
+            <span id="masterBadge" style="color: var(--accent-amber);">★ 0</span>
+          </div>
+          <span id="modeClassicSub" class="mode-card-sub">Full 50-apple board vs. AI</span>
+        </button>
+
+        <button id="modeQuestCard" type="button" data-mode="quest" class="mode-card">
+          <div class="mode-card-top">
+            <span id="modeQuestTitle">🗺️ 10-Stage Quest</span>
+            <span id="questProgressTag" style="color: var(--accent-sage);">0/10</span>
+          </div>
+          <span id="modeQuestSub" class="mode-card-sub">Learn from 2×2 up to Boss</span>
+        </button>
+
+        <button id="modeDailyCard" type="button" data-mode="daily" class="mode-card">
+          <div class="mode-card-top">
+            <span id="modeDailyTitle">📅 Daily Puzzle</span>
+            <span id="dailyNumTag" style="color: var(--accent-amber);">#1</span>
+          </div>
+          <span id="modeDailySub" class="mode-card-sub">1 tricky board · 1 move wins</span>
+        </button>
+
+        <button id="modeFriendCard" type="button" data-mode="friend" class="mode-card">
+          <div class="mode-card-top"><span id="modeFriendTitle">⚔️ 2P Friend Duel</span></div>
+          <span id="modeFriendSub" class="mode-card-sub">Same screen or send link</span>
+        </button>
+      </nav>
+
+      <!-- 3. Sub-Bar -->
+      <section class="warm-card sub-bar">
+        <div id="classicControls" class="btn-cluster">
+          <span id="aiSkillLabel" style="color: var(--ink-secondary); font-weight: 600;">Computer Skill:</span>
+          <div class="pill-group">
+            <button id="aiCasualBtn" type="button" data-ai="casual" class="ai-pill seg-pill">Casual</button>
+            <button id="aiSmartBtn" type="button" data-ai="smart" class="ai-pill seg-pill">Smart</button>
+            <button id="aiUnbeatableBtn" type="button" data-ai="unbeatable" class="ai-pill seg-pill active">Unbeatable ★</button>
+          </div>
+        </div>
+
+        <div id="questControls" class="quest-strip hidden"></div>
+
+        <div id="dailyControls" class="btn-cluster hidden">
+          <strong id="dailyLabel" style="color: var(--accent-amber);">Today's Challenge:</strong>
+          <span id="dailyDescText" style="color: var(--ink-secondary);"></span>
+        </div>
+
+        <div id="friendControls" class="btn-cluster hidden">
+          <div class="pill-group">
+            <button id="duelLocalBtn" type="button" data-duel="local" class="duel-pill seg-pill active">📱 Pass &amp; Play (1 Device)</button>
+            <button id="duelLinkBtn" type="button" data-duel="link" class="duel-pill seg-pill">🔗 Link Duel (Send Moves)</button>
+          </div>
+        </div>
+
+        <button id="blitzToggleBtn" type="button" class="warm-btn" style="margin-left: auto;">
+          <span id="blitzDot" class="dot-indicator"></span>
+          <span id="blitzLabel">⏱ 8s Blitz</span>
+        </button>
+      </section>
+
+      <!-- 4. Scoreboard -->
+      <section class="scoreboard" aria-live="polite">
+        <div id="p1Card" class="player-card active-p1">
+          <div style="min-width: 0;">
+            <div id="p1Name" style="font-size: 13px; font-weight: 700;">You (1st)</div>
+            <div id="p1Status" style="font-size: 12px; color: var(--accent-crimson); font-weight: 600;">Your turn — pick a rectangle</div>
+          </div>
+          <div id="p1Score" style="font-size: 13px; font-weight: 700; flex-shrink: 0;">0 🍎</div>
+        </div>
+
+        <div class="warm-card center-counter">
+          <strong id="remainingSweetCount" style="font-size: 15px; line-height: 1;">49</strong>
+          <span id="sweetLeftLabel" style="font-size: 12px; color: var(--ink-muted); margin-top: 2px;">sweet left</span>
+        </div>
+
+        <div id="p2Card" class="player-card inactive-turn">
+          <div style="min-width: 0;">
+            <div id="p2Name" style="font-size: 13px; font-weight: 700;">Unbeatable AI ★</div>
+            <div id="p2Status" style="font-size: 12px; color: var(--ink-secondary);">Waiting…</div>
+          </div>
+          <div id="p2Score" style="font-size: 13px; font-weight: 700; flex-shrink: 0;">0 🍎</div>
+        </div>
+      </section>
+
+      <!-- Sensei / Link Banner -->
+      <aside id="senseiBanner" class="sensei-banner hidden">
+        <span id="senseiText"></span>
+        <div class="btn-cluster">
+          <button id="sendTurnLinkBtn" type="button" class="solid-btn sage hidden">Send Move Link ↗</button>
+          <button id="closeSenseiBtn" type="button" class="warm-btn icon-btn" aria-label="Dismiss">✕</button>
+        </div>
+      </aside>
+
+      <!-- 5. Cedar Crate -->
+      <main class="cedar-crate">
+        <div id="blitzTrack" class="blitz-track hidden">
+          <div id="blitzFill" class="blitz-fill"></div>
+        </div>
+        <div id="colCoords" class="col-coords"></div>
+        <div class="crate-body">
+          <div id="rowCoords" class="row-coords"></div>
+          <div id="crateBed" class="crate-bed">
+            <div id="boardGrid" class="board-grid" role="grid" aria-label="Orchard Apple Crate"></div>
+            <div id="sliceBoxOverlay" class="slice-box-overlay hidden">
+              <div id="sliceFloatingTag" class="slice-floating-tag">Slice 1×1</div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- 6. Result Banner -->
+      <section id="resultBanner" class="warm-card result-banner hidden">
+        <div>
+          <div class="btn-cluster">
+            <span id="resultEmoji" style="font-size: 20px;">🏆</span>
+            <h2 id="resultTitle" class="serif-title" style="margin: 0; font-size: 18px;">Victory!</h2>
+          </div>
+          <p id="resultSummary" style="margin: 4px 0 0; font-size: 13px; color: var(--ink-secondary); line-height: 1.45;"></p>
+        </div>
+        <div class="btn-cluster">
+          <button id="nextStageBtn" type="button" class="solid-btn sage hidden">Next Stage →</button>
+          <button id="shareResultBtn" type="button" class="warm-btn">📋 Share Score</button>
+          <button id="rewindMistakeBtn" type="button" class="warm-btn hidden">⏪ Replay Turning Point</button>
+          <button id="playAgainBtn" type="button" class="solid-btn">Play Again</button>
+        </div>
+      </section>
+
+      <!-- 7. Footer -->
+      <footer class="bottom-bar">
+        <div class="btn-cluster">
+          <button id="undoBtn" type="button" class="warm-btn" disabled>↩ Undo</button>
+          <button id="hintBtn" type="button" class="warm-btn">💡 Show Winning Move</button>
+          <button id="xrayBtn" type="button" class="warm-btn">
+            <span id="xrayDot" class="dot-indicator"></span>
+            <span id="xrayLabel">X-Ray Trainer</span>
+          </button>
+        </div>
+        <div class="btn-cluster">
+          <span id="lastMoveLabel" style="font-size: 12px; color: var(--ink-muted);"></span>
+          <button id="resetBtn" type="button" class="warm-btn">Restart ↻</button>
+        </div>
+      </footer>
+
+    </div>
+
+    <!-- Modal 1: Guide -->
+    <div id="guideModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+      <div class="warm-card modal-sheet">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+          <div>
+            <h2 id="guideModalTitle" class="serif-title" style="margin: 0; font-size: 20px;">How to Play &amp; Always Win</h2>
+            <p id="guideModalSub" class="subtitle">3 simple rules · Deep hidden math</p>
+          </div>
+          <button id="closeGuideBtn" type="button" class="warm-btn icon-btn" aria-label="Close">✕</button>
+        </div>
+        <div id="guideRule1" class="info-box"></div>
+        <div id="guideRule2" class="info-box"></div>
+        <div id="guideRule3" class="info-box" style="background: var(--accent-amber-soft);"></div>
+        <div style="display: flex; justify-content: flex-end;">
+          <button id="gotItGuideBtn" type="button" class="solid-btn">Let's Play</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 2: Share -->
+    <div id="shareModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+      <div class="warm-card modal-sheet">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+          <div>
+            <h2 id="shareModalTitle" class="serif-title" style="margin: 0; font-size: 20px;">Share &amp; Challenge Friends</h2>
+            <p id="shareModalSub" class="subtitle">No app download or account needed!</p>
+          </div>
+          <button id="closeShareBtn" type="button" class="warm-btn icon-btn" aria-label="Close">✕</button>
+        </div>
+        <div class="info-box">
+          <strong id="shareBoxHeading">Send This Exact Crate as a Challenge or 2P Duel</strong>
+          <p id="shareBoxDesc" style="margin: 6px 0 10px; color: var(--ink-secondary);"></p>
+          <div class="btn-cluster">
+            <button id="copyChallengeUrlBtn" type="button" class="solid-btn" style="flex: 1;">Copy AI Challenge Link</button>
+            <button id="copyDuelTurnUrlBtn" type="button" class="solid-btn sage" style="flex: 1;">Start 2P Link Duel</button>
+          </div>
+        </div>
+        <div id="shareFeedbackMsg" class="info-box hidden" style="text-align: center; font-weight: 700; color: var(--accent-sage);"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (() => {
+      const I18N = {
+        en: {
+          docTitle: 'Last Harvest — 5×10 Poison Apple Strategy Game',
+          appTitle: 'Last Harvest',
+          appTagline: 'Slice any down-right rectangle of apples · <strong>Whoever eats the Poison Apple loses!</strong>',
+          shareBtn: '🔗 Share / Invite',
+          guideBtn: 'How to Win',
+          modeClassicTitle: '🍎 Classic 5×10',
+          modeClassicSub: 'Full 50-apple board vs. AI',
+          modeQuestTitle: '🗺️ 10-Stage Quest',
+          modeQuestSub: 'Learn from 2×2 up to Boss',
+          modeDailyTitle: '📅 Daily Puzzle',
+          modeDailySub: '1 tricky board · 1 move wins',
+          modeFriendTitle: '⚔️ 2P Friend Duel',
+          modeFriendSub: 'Same screen or send link',
+          aiSkillLabel: 'Computer Skill:',
+          aiCasual: 'Casual',
+          aiSmart: 'Smart',
+          aiUnbeatable: 'Unbeatable ★',
+          dailyLabel: "Today's Challenge:",
+          dailyDesc: (day, apples) => `Daily #${day} · ${apples} apples left · Beat the Unbeatable AI!`,
+          duelLocal: '📱 Pass & Play (1 Device)',
+          duelLink: '🔗 Link Duel (Send Moves)',
+          blitzLabel: '⏱ 8s Blitz',
+          youFirst: 'You (1st)',
+          player1: 'Player 1',
+          player2: 'Player 2',
+          friendLink: 'Friend (Link)',
+          aiNames: { casual: 'Casual AI', smart: 'Smart AI', unbeatable: 'Unbeatable AI ★' },
+          yourTurn: 'Your turn — pick a rectangle',
+          p2Turn: "Player 2's turn",
+          p1Turn: "Player 1's turn",
+          waiting: 'Waiting…',
+          thinking: 'Thinking…',
+          linkReadyStatus: 'Move ready — send link!',
+          winnerStatus: '🏆 Winner!',
+          atePoisonStatus: 'Ate poison',
+          sweetLeft: 'sweet left',
+          poisonWord: ' Poison',
+          stageBtn: (id, cleared) => `${cleared ? '✓ ' : ''}Stage ${id}`,
+          sliceTag: (h, w, n) => `Slice ${h}×${w} · ${n} 🍎`,
+          tapAgainSlice: (n) => `Tap again · Slice ${n} 🍎`,
+          poisonWarn: '☠ Poison! Tap again to resign',
+          forcedPoison: '☠ Forced Poison Apple!',
+          aiSlices: (n) => `AI slices ${n} 🍎`,
+          undoBtn: '↩ Undo',
+          hintBtn: '💡 Show Winning Move',
+          xrayLabel: 'X-Ray Trainer',
+          resetBtn: 'Restart ↻',
+          sendTurnLink: 'Send Move Link ↗',
+          moveLinkCopied: 'Move Link Copied ✓',
+          nextStageBtn: 'Next Stage →',
+          shareResultBtn: '📋 Share Score',
+          copiedShort: 'Copied ✓',
+          rewindBtn: '⏪ Replay Turning Point',
+          playAgainBtn: 'Play Again',
+          lastMoveLog: (who, r, c, n) => `${who} sliced R${r}·C${c} (${n})`,
+          whoLabels: { you: 'You', ai: 'AI', p1: 'P1', p2: 'P2' },
+          bannerHintSingle: (r, c) => `💡 <strong>Only 1 move wins from here:</strong> Slice <strong>Row ${r} · Col ${c}</strong> (glowing gold)!`,
+          bannerHintMulti: (cnt, r, c) => `💡 <strong>${cnt} winning moves available</strong> — try <strong>Row ${r} · Col ${c}</strong>!`,
+          bannerHintLosing: '⚠️ This crate is currently a losing trap! Tap <strong>↩ Undo</strong> to step back.',
+          bannerLinkLoaded: '🔗 <strong>Link Duel Loaded!</strong> Make your slice on the crate, then tap <strong>Send Move Link</strong> to reply!',
+          bannerChallengeLoaded: '🎯 <strong>Friend Challenge Loaded!</strong> Can you beat the Unbeatable AI from this exact crate?',
+          bannerLinkRecorded: '✅ <strong>Move locked in!</strong> Tap <strong>Send Move Link</strong> to message the updated crate to your friend (or ↩ Undo to re-pick).',
+          pvpWinTitle: (w) => `Player ${w} Wins the Duel!`,
+          aiMasterWinTitle: 'Brilliant! You Conquered the Unbeatable AI!',
+          aiNormalWinTitle: 'Sweet Orchard Victory!',
+          aiLoseTitle: 'Trapped With the Poison Apple!',
+          voluntaryPoisonReason: (who) => `${who} ate the Poison Apple at R1·C1!`,
+          forcedPoisonHuman: 'You were cornered into eating the final Poison Apple!',
+          forcedPoisonAI: 'You trapped the AI into eating the final Poison Apple!',
+          forcedPoisonPvP: (victim) => `Player ${victim} was forced to eat the final Poison Apple!`,
+          turnsSuffix: (t) => `Won in ${t} turn${t === 1 ? '' : 's'}.`,
+          insightSuffix: (t, r, c) => `<strong>Turning Point:</strong> You had a guaranteed win on Turn ${t} via <strong>R${r}·C${c}</strong>!`,
+          guideModalTitle: 'How to Play & Always Win',
+          guideModalSub: '3 simple rules · Deep hidden math',
+          guideRule1: '<strong>1. Slice a Down-Right Rectangle</strong><br/>Tap any apple to harvest it <strong>plus every apple below it and to its right</strong> (shown inside the golden frame).',
+          guideRule2: '<strong>2. Trap Your Rival With the Poison Apple</strong><br/>Top-left <strong>Row 1 · Col 1</strong> holds the purple-green <strong>POISON</strong> apple. Whoever is forced to eat it <strong>loses immediately</strong>!',
+          guideRule3: '<strong style="color: var(--accent-amber);">3. The 5×10 First-Player Secret</strong><br/>On a full 5×10 table, <strong>48 out of 49</strong> opening moves lose against the Unbeatable AI! Only <strong>Row 2 · Col 4</strong> (leaving <code>[10, 3, 3, 3, 3]</code>) wins. Play the <strong>10-Stage Quest</strong> or toggle <strong>X-Ray Trainer</strong> to master why!',
+          gotItBtn: "Let's Play",
+          shareModalTitle: 'Share & Challenge Friends',
+          shareModalSub: 'No app download or account needed — works in any chat!',
+          shareBoxHeading: 'Send This Exact Crate as a Challenge or 2P Duel',
+          shareBoxDesc: 'Creates a shareable link with the current board encoded directly inside the URL:',
+          copyChallengeBtn: 'Copy AI Challenge Link',
+          copyDuelBtn: 'Start 2P Link Duel',
+          shareFeedback: 'Link copied! Paste it into WhatsApp, iMessage, WeChat, LINE, or Discord.',
+          shareTurnTitle: 'Your Turn in Last Harvest!',
+          shareTurnText: 'I made my slice — avoid the Poison Apple! Tap to play your turn:',
+          shareChallengeTitle: 'Last Harvest Challenge',
+          shareChallengeText: 'Bet you cannot beat the Unbeatable AI from this orchard crate!',
+          shareDuelStartTitle: 'Last Harvest 2P Duel',
+          shareDuelStartText: 'Play Last Harvest against me — tap to make your slice!',
+          shareScoreWin: (mode, opp, t) => `Last Harvest (${mode}) 🏆\nBeat ${opp} in ${t} turns!\n🍏🍎🍎🍎🍎`,
+          shareScoreLose: (mode, opp) => `Last Harvest (${mode}) ☠️\nTrapped by ${opp}!\n🍏🍎🍎🍎🍎`,
+          stages: [
+            { title: '1 · Tiny Taste (2×2)', tip: 'Warmup! Slice R2·C2 so whichever apple the AI takes, you take the other!' },
+            { title: '2 · Symmetric L (3×3)', tip: 'Square Crate Secret: Slice R2·C2 (the inner 2×2) to leave two equal arms!' },
+            { title: '3 · Two Rows (2×6)', tip: '2-Row Secret: Keep Row 1 exactly 1 apple longer than Row 2 (slice R2·C6)!' },
+            { title: '4 · Sapling Crate (3×5)', tip: 'Stepping up to 15 apples — find the balanced L-step!' },
+            { title: '5 · Full 5×10 (Casual)', tip: 'Full 50-apple table against Casual AI — enjoy slicing big rectangles!' },
+            { title: '6 · Autumn Grove (4×7)', tip: 'First Unbeatable AI test! Only 1 opening move wins on 4×7.' },
+            { title: '7 · Crooked Crate I', tip: 'Mid-game puzzle vs. Unbeatable AI — find the single winning cut!' },
+            { title: '8 · Crooked Crate II', tip: '30 apples, asymmetrical — only 1 move keeps the trap tight!' },
+            { title: '9 · Crooked Crate III', tip: 'Almost at the Final Boss — look carefully near the top row!' },
+            { title: '10 · FINAL BOSS (5×10)', tip: 'The Legendary 5×10 Boss! 48 of 49 opening moves lose. Can you conquer it?' }
+          ]
+        },
+        zh: {
+          docTitle: '果園博弈 Last Harvest — 5×10 毒蘋果策略對決',
+          appTitle: '果園博弈 Last Harvest',
+          appTagline: '點選任一蘋果收成「右下角矩形」· <strong>被迫吃下左上角毒蘋果者落敗！</strong>',
+          shareBtn: '🔗 分享 / 邀戰',
+          guideBtn: '必勝秘訣',
+          modeClassicTitle: '🍎 經典 5×10',
+          modeClassicSub: '50 顆蘋果 · 挑戰電腦 AI',
+          modeQuestTitle: '🗺️ 十關闖關',
+          modeQuestSub: '從 2×2 入門一路挑戰魔王',
+          modeDailyTitle: '📅 每日殘局',
+          modeDailySub: '每日一題 · 找出唯一必勝步',
+          modeFriendTitle: '⚔️ 雙人對決',
+          modeFriendSub: '同機輪流玩 或 傳連結對弈',
+          aiSkillLabel: '電腦難度：',
+          aiCasual: '輕鬆',
+          aiSmart: '聰明',
+          aiUnbeatable: '無敵大師 ★',
+          dailyLabel: '今日殘局挑戰：',
+          dailyDesc: (day, apples) => `第 #${day} 期 · 剩餘 ${apples} 顆蘋果 · 挑戰無敵大師 AI！`,
+          duelLocal: '📱 同機輪流玩',
+          duelLink: '🔗 連結對弈（遠距傳招）',
+          blitzLabel: '⏱ 8秒快棋',
+          youFirst: '你（先手）',
+          player1: '玩家 1',
+          player2: '玩家 2',
+          friendLink: '好友（連結）',
+          aiNames: { casual: '輕鬆電腦', smart: '聰明電腦', unbeatable: '無敵大師 AI ★' },
+          yourTurn: '輪到你 — 請選擇矩形收成',
+          p2Turn: '輪到玩家 2 出招',
+          p1Turn: '輪到玩家 1 出招',
+          waiting: '等待中…',
+          thinking: '電腦思考中…',
+          linkReadyStatus: '已出招 — 請傳送連結給好友',
+          winnerStatus: '🏆 獲勝！',
+          atePoisonStatus: '誤食毒果',
+          sweetLeft: '顆甜蘋果',
+          poisonWord: ' 毒果',
+          stageBtn: (id, cleared) => `${cleared ? '✓ ' : ''}第 ${id} 關`,
+          sliceTag: (h, w, n) => `收成 ${h}×${w} · 共 ${n} 🍎`,
+          tapAgainSlice: (n) => `再點一下 · 收成 ${n} 🍎`,
+          poisonWarn: '☠ 毒蘋果！再點一下即認輸',
+          forcedPoison: '☠ 只剩毒蘋果，被迫吃下！',
+          aiSlices: (n) => `電腦收成 ${n} 🍎`,
+          undoBtn: '↩ 悔棋',
+          hintBtn: '💡 提示必勝步',
+          xrayLabel: '透視必勝點',
+          resetBtn: '重新開始 ↻',
+          sendTurnLink: '傳送出招連結 ↗',
+          moveLinkCopied: '已複製出招連結 ✓',
+          nextStageBtn: '下一關 →',
+          shareResultBtn: '📋 分享戰績',
+          copiedShort: '已複製 ✓',
+          rewindBtn: '⏪ 回到關鍵失誤步',
+          playAgainBtn: '再玩一局',
+          lastMoveLog: (who, r, c, n) => `${who}收成了 R${r}·C${c}（${n} 顆）`,
+          whoLabels: { you: '你', ai: '電腦', p1: '玩家1 ', p2: '玩家2 ' },
+          bannerHintSingle: (r, c) => `💡 <strong>全場唯一必勝步：</strong>請點選 <strong>第 ${r} 列 · 第 ${c} 行 (R${r}·C${c})</strong>（金光標示處）！`,
+          bannerHintMulti: (cnt, r, c) => `💡 <strong>目前有 ${cnt} 步可必勝</strong> — 推薦點選 <strong>R${r}·C${c}</strong>！`,
+          bannerHintLosing: '⚠️ 目前盤面已落入對手必勝陷阱！可按 <strong>↩ 悔棋</strong> 退回上一步重新思考。',
+          bannerLinkLoaded: '🔗 <strong>已載入好友對弈盤面！</strong>請在木箱上出招，完成後點選<strong>「傳送出招連結」</strong>回傳給對方！',
+          bannerChallengeLoaded: '🎯 <strong>已載入好友殘局挑戰！</strong>你能從這個盤面擊敗「無敵大師 AI」嗎？',
+          bannerLinkRecorded: '✅ <strong>出招完成！</strong>請點選<strong>「傳送出招連結」</strong>把最新盤面傳給好友（或按 ↩ 悔棋重選）。',
+          pvpWinTitle: (w) => `玩家 ${w} 贏得對決！`,
+          aiMasterWinTitle: '太神了！你成功擊敗了無敵大師 AI！',
+          aiNormalWinTitle: '果園大豐收，恭喜獲勝！',
+          aiLoseTitle: '落入陷阱，被迫吃下毒蘋果！',
+          voluntaryPoisonReason: (who) => `${who}主動吃下了 R1·C1 的毒蘋果！`,
+          forcedPoisonHuman: '場上只剩最後一顆毒蘋果，你被迫吃下而落敗！',
+          forcedPoisonAI: '你成功設下陷阱，逼電腦吃下最後一顆毒蘋果！',
+          forcedPoisonPvP: (victim) => `玩家 ${victim} 被迫吃下最後一顆毒蘋果！`,
+          turnsSuffix: (t) => `共耗時 ${t} 回合獲勝。`,
+          insightSuffix: (t, r, c) => `<strong>關鍵復盤：</strong>你在第 ${t} 回合原本有必勝步 <strong>R${r}·C${c}</strong>！`,
+          guideModalTitle: '遊戲規則與必勝秘訣',
+          guideModalSub: '3 秒學會規則 · 暗藏賽局理論玄機',
+          guideRule1: '<strong>1. 收成「右下角矩形」範圍</strong><br/>點選木箱中任一顆蘋果，即可一次收成<strong>該蘋果及其右方、下方組成的整個矩形區塊</strong>（金色外框範圍）。',
+          guideRule2: '<strong>2. 逼對手吃下左上角「毒蘋果」</strong><br/>左上角 <strong>R1·C1</strong> 是紫綠色的<strong>毒蘋果</strong>。誰在最後無路可走、被迫吃下它，<strong>誰就立刻落敗</strong>！',
+          guideRule3: '<strong style="color: var(--accent-amber);">3. 5×10 先手必勝的秘密</strong><br/>在完整的 5×10 果園中，先手共有 49 種開局，其中<strong>多達 48 種都會被無敵電腦反殺</strong>！唯獨開局點選 <strong>R2·C4</strong>（留下 <code>[10, 3, 3, 3, 3]</code>）才能鎖定勝局。歡迎挑戰<strong>「十關闖關」</strong>或開啟底部<strong>「透視必勝點」</strong>一探究竟！',
+          gotItBtn: '開始對弈',
+          shareModalTitle: '分享遊戲與好友邀戰',
+          shareModalSub: '免下載 App、免註冊帳號 — 點開連結立即玩！',
+          shareBoxHeading: '將目前盤面傳給好友挑戰或遠距對弈',
+          shareBoxDesc: '系統會自動把當前木箱盤面編碼進網址中，直接貼到聊天室即可：',
+          copyChallengeBtn: '複製 AI 殘局挑戰連結',
+          copyDuelBtn: '發起雙人連結對弈',
+          shareFeedback: '連結已複製！快貼到 LINE、WhatsApp、iMessage、WeChat 或 Discord 傳給朋友吧！',
+          shareTurnTitle: '輪到你在《果園博弈》出招了！',
+          shareTurnText: '我已經切走一塊蘋果了，小心別吃到左上角的毒蘋果！點連結換你出招：',
+          shareChallengeTitle: '《果園博弈》殘局挑戰',
+          shareChallengeText: '賭你沒辦法從這個 5×10 盤面擊敗無敵電腦 AI！點連結試試：',
+          shareDuelStartTitle: '《果園博弈》雙人連線對決',
+          shareDuelStartText: '來跟我玩一局毒蘋果矩形博弈！點開連結直接出招：',
+          shareScoreWin: (mode, opp, t) => `果園博弈 Last Harvest（${mode}）🏆\n我在 ${t} 回合內擊敗了${opp}！\n🍏🍎🍎🍎🍎`,
+          shareScoreLose: (mode, opp) => `果園博弈 Last Harvest（${mode}）☠️\n被${opp}逼入毒蘋果陷阱！\n🍏🍎🍎🍎🍎`,
+          stages: [
+            { title: '第 1 關 · 初嚐果園 (2×2)', tip: '暖身關！點選 R2·C2 留下對稱 L 形，無論電腦拿哪顆，你都能拿走另一顆！' },
+            { title: '第 2 關 · 對稱之局 (3×3)', tip: '正方形秘訣：點選 R2·C2（挖空右下 2×2），接著鏡像模仿電腦即可必勝！' },
+            { title: '第 3 關 · 雙列階梯 (2×6)', tip: '雙列秘訣：永遠讓第 1 列比第 2 列「多 1 顆」（開局點 R2·C6）！' },
+            { title: '第 4 關 · 幼苗木箱 (3×5)', tip: '進階到 15 顆蘋果 — 尋找能鎖住電腦的平衡缺口！' },
+            { title: '第 5 關 · 完整 5×10（輕鬆）', tip: '50 顆大盤面暖身戰 — 盡情享受大口切下矩形的快感！' },
+            { title: '第 6 關 · 秋日果林 (4×7)', tip: '無敵大師 AI 初登場！4×7 盤面只有唯一一步開局能贏。' },
+            { title: '第 7 關 · 奇巧殘局 I', tip: '對決無敵大師 AI — 找出全場唯一的致勝切法！' },
+            { title: '第 8 關 · 奇巧殘局 II', tip: '30 顆不對稱盤面 — 走錯任何一步都會被大師反殺！' },
+            { title: '第 9 關 · 奇巧殘局 III', tip: '魔王關前哨戰 — 仔細觀察最上方幾列的微妙平衡！' },
+            { title: '第 10 關 · 終極魔王 (5×10)', tip: '傳說中的 5×10 無敵魔王！49 種開局中有 48 種必敗，你能破解嗎？' }
+          ]
+        }
+      };
+
+      class OrchardAudio {
+        constructor() { this.enabled = true; this.ctx = null; }
+        init() {
+          if (!this.ctx && typeof window !== 'undefined') {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        }
+        tone(freq = 440, dur = 0.09, peak = 0.075, type = 'triangle', delay = 0) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const t = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.98, t + dur);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(peak, t + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + dur + 0.02);
+          } catch (_) {}
+        }
+        tick(count = 1) {
+          const notes = [392, 440, 493.88, 523.25, 587.33, 659.25, 783.99];
+          this.tone(notes[Math.min(count - 1, notes.length - 1)] || 440, 0.045, 0.025);
+        }
+        slicePop(count = 1, isAI = false) {
+          const base = isAI ? 330 : 440;
+          const n = Math.min(4, Math.max(1, Math.ceil(count / 4)));
+          [1, 1.125, 1.25, 1.5].slice(0, n).forEach((m, i) => this.tone(base * m, 0.12, 0.075, 'triangle', i * 0.04));
+        }
+        win() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.26, 0.09, 'triangle', i * 0.08)); }
+        lose() { [392, 349.23, 311.13, 246.94].forEach((f, i) => this.tone(f, 0.25, 0.07, 'sine', i * 0.095)); }
+      }
+      const audio = new OrchardAudio();
+
+      const memo = new Map();
+      function pad5(lens) {
+        const a = [0, 0, 0, 0, 0];
+        for (let i = 0; i < lens.length && i < 5; i++) a[i] = lens[i];
+        return a;
+      }
+
+      function solveState(lens5) {
+        const k = lens5.join(',');
+        if (memo.has(k)) return memo.get(k);
+        if (lens5[0] === 1 && lens5[1] === 0 && lens5[2] === 0 && lens5[3] === 0 && lens5[4] === 0) {
+          const b = { winning: false, winMoves: [], trapMove: { r: 0, c: 0 } };
+          memo.set(k, b);
+          return b;
+        }
+        const winMoves = [];
+        let trapMove = null;
+        let bestTrapScore = Infinity;
+
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < lens5[r]; c++) {
+            if (r === 0 && c === 0) continue;
+            const nxt = [
+              r <= 0 ? Math.min(lens5[0], c) : lens5[0],
+              r <= 1 ? Math.min(lens5[1], c) : lens5[1],
+              r <= 2 ? Math.min(lens5[2], c) : lens5[2],
+              r <= 3 ? Math.min(lens5[3], c) : lens5[3],
+              r <= 4 ? Math.min(lens5[4], c) : lens5[4],
+            ];
+            const child = solveState(nxt);
+            if (!child.winning) winMoves.push({ r, c, next: nxt });
+            const rem = nxt[0] + nxt[1] + nxt[2] + nxt[3] + nxt[4];
+            const score = child.winMoves.length * 100 - rem;
+            if (score < bestTrapScore) { bestTrapScore = score; trapMove = { r, c, next: nxt }; }
+          }
+        }
+        const res = { winning: winMoves.length > 0, winMoves, trapMove };
+        memo.set(k, res);
+        return res;
+      }
+      solveState([10, 10, 10, 10, 10]);
+
+      const dailyPool = [];
+      (function collectDaily() {
+        function walk(i, maxV, cur) {
+          if (i === 5) {
+            if (cur[0] >= 5) {
+              const info = solveState(cur);
+              const sum = cur[0] + cur[1] + cur[2] + cur[3] + cur[4];
+              const distinct = new Set(cur).size;
+              const full = cur.every(v => v === cur[0] || v === 0);
+              if (info.winMoves.length === 1 && sum >= 20 && sum <= 43 && cur[4] >= 1 && distinct >= 3 && !full) {
+                const wm = info.winMoves[0];
+                if (!(wm.r === 0 && wm.c === cur[0] - 1 && cur[1] <= 1)) dailyPool.push({ lens: [...cur], solution: wm });
+              }
+            }
+            return;
+          }
+          for (let v = maxV; v >= 0; v--) { cur.push(v); walk(i + 1, v, cur); cur.pop(); }
+        }
+        walk(0, 10, []);
+      })();
+
+      function getTodayPuzzle() {
+        const now = new Date();
+        const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), d = String(now.getDate()).padStart(2, '0');
+        const key = `${y}-${m}-${d}`;
+        let h = 2166136261;
+        for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+        const dayNum = Math.max(1, Math.floor((Date.UTC(y, now.getMonth(), now.getDate()) - Date.UTC(2026, 0, 1)) / 86400000) + 1);
+        return { key, dayNum, ...dailyPool[Math.abs(h) % dailyPool.length] };
+      }
+
+      const QUEST_BOARDS = [
+        { id: 1, rows: 2, cols: 2, lens: [2, 2], ai: 'smart' },
+        { id: 2, rows: 3, cols: 3, lens: [3, 3, 3], ai: 'smart' },
+        { id: 3, rows: 2, cols: 6, lens: [6, 6], ai: 'smart' },
+        { id: 4, rows: 3, cols: 5, lens: [5, 5, 5], ai: 'smart' },
+        { id: 5, rows: 5, cols: 10, lens: [10, 10, 10, 10, 10], ai: 'casual' },
+        { id: 6, rows: 4, cols: 7, lens: [7, 7, 7, 7], ai: 'unbeatable' },
+        { id: 7, rows: 5, cols: 10, lens: [9, 7, 4, 1, 1], ai: 'unbeatable' },
+        { id: 8, rows: 5, cols: 10, lens: [10, 8, 7, 3, 2], ai: 'unbeatable' },
+        { id: 9, rows: 5, cols: 10, lens: [10, 10, 10, 3, 1], ai: 'unbeatable' },
+        { id: 10, rows: 5, cols: 10, lens: [10, 10, 10, 10, 10], ai: 'unbeatable' },
+      ];
+
+      function sweetAppleSVG(seed = 0) {
+        const tilt = ((seed * 17) % 9) - 4;
+        return `
+          <svg viewBox="0 0 64 64" width="100%" height="100%" style="transform: rotate(${tilt}deg);" aria-hidden="true">
+            <defs>
+              <radialGradient id="ar${seed % 5}" cx="36%" cy="30%" r="68%">
+                <stop offset="0%" stop-color="#FF6B57"/><stop offset="48%" stop-color="#D63222"/><stop offset="100%" stop-color="#8F170E"/>
+              </radialGradient>
+            </defs>
+            <path d="M31.5 15 C31.5 9, 34.5 6.5, 37.5 6" stroke="#5A371E" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+            <path d="M33 13.5 C38 7.5, 47 8.5, 48.5 13.5 C43.5 16.5, 36.5 16, 33 13.5 Z" fill="#689F4D"/>
+            <path d="M32 17.5 C23.5 13, 11 18, 11 31.5 C11 45.5, 20.5 56.5, 28.5 56.5 C30.5 56.5, 31.2 55.3, 32 55.3 C32.8 55.3, 33.5 56.5, 35.5 56.5 C43.5 56.5, 53 45.5, 53 31.5 C53 18, 40.5 13, 32 17.5 Z" fill="url(#ar${seed % 5})"/>
+            <ellipse cx="22.5" cy="27.5" rx="4.2" ry="7.8" transform="rotate(-18 22.5 27.5)" fill="#FFF2E6" opacity="0.42"/>
+          </svg>
+        `;
+      }
+
+      function poisonAppleSVG() {
+        return `
+          <svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true">
+            <defs>
+              <radialGradient id="pGrad" cx="35%" cy="28%" r="70%">
+                <stop offset="0%" stop-color="#B9E256"/><stop offset="52%" stop-color="#6B8E23"/><stop offset="100%" stop-color="#3B234A"/>
+              </radialGradient>
+            </defs>
+            <path d="M31.5 15 C30 8.5, 26.5 6.5, 24 7.5" stroke="#3B234A" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+            <path d="M32.5 13.5 C37.5 8, 46 9.5, 47 14 C42 16.8, 36 16, 32.5 13.5 Z" fill="#9C6ADE"/>
+            <path d="M32 17.5 C23.5 13, 11 18, 11 31.5 C11 45.5, 20.5 56.5, 28.5 56.5 C30.5 56.5, 31.2 55.3, 32 55.3 C32.8 55.3, 33.5 56.5, 35.5 56.5 C43.5 56.5, 53 45.5, 53 31.5 C53 18, 40.5 13, 32 17.5 Z" fill="url(#pGrad)"/>
+            <circle cx="32" cy="35" r="9.5" fill="#2A1536" opacity="0.72"/>
+            <path d="M28 31 L36 39 M36 31 L28 39" stroke="#FFE6FA" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>
+        `;
+      }
+
+      const STORAGE_KEY = 'last_harvest_v3_save';
+      const LANG_KEY = 'last_harvest_lang';
+      let save = { unbeatableWins: 0, clearedStages: [], dailyWonKey: null };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) save = { ...save, ...JSON.parse(raw) };
+      } catch (_) {}
+
+      function detectInitialLang() {
+        try {
+          const p = new URLSearchParams(window.location.search).get('lang');
+          if (p === 'zh' || p === 'en') return p;
+          const stored = localStorage.getItem(LANG_KEY);
+          if (stored === 'zh' || stored === 'en') return stored;
+          if (navigator.language && /^zh/i.test(navigator.language)) return 'zh';
+        } catch (_) {}
+        return 'en';
+      }
+
+      const todayPuzzle = getTodayPuzzle();
+      const state = {
+        lang: detectInitialLang(),
+        sessionId: 0,
+        pendingTimers: [],
+        mode: 'classic',
+        aiSkill: 'unbeatable',
+        questStageIdx: 0,
+        duelType: 'local',
+        awaitingLinkSend: false,
+        blitz: false,
+        blitzInterval: null,
+        blitzRemainingMs: 8000,
+        rows: 5,
+        cols: 10,
+        rowLens: [10, 10, 10, 10, 10],
+        currentPlayer: 1,
+        p1Harvested: 0,
+        p2Harvested: 0,
+        turnNumber: 1,
+        busy: false,
+        gameOver: false,
+        winner: null,
+        xray: false,
+        hintCells: [],
+        lastAIMoveCells: new Set(),
+        lastMoveRecord: null,
+        bannerState: null,
+        outcomeState: null,
+        history: [],
+        activeSlicePreview: null,
+        touchArmedCell: null,
+        mousePoisonArmed: false
+      };
+
+      const T = () => I18N[state.lang];
+
+      function scheduleTimeout(fn, ms) {
+        const token = state.sessionId;
+        const id = setTimeout(() => {
+          state.pendingTimers = state.pendingTimers.filter(x => x !== id);
+          if (state.sessionId !== token) return;
+          fn();
+        }, ms);
+        state.pendingTimers.push(id);
+        return id;
+      }
+
+      function cancelAllAsyncWork() {
+        state.sessionId++;
+        state.pendingTimers.forEach(id => clearTimeout(id));
+        state.pendingTimers = [];
+        stopBlitzTimer();
+      }
+
+      function persist() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch (_) {}
+        document.getElementById('masterBadge').textContent = `★ ${save.unbeatableWins}`;
+        document.getElementById('questProgressTag').textContent = `${save.clearedStages.length}/10`;
+      }
+
+      const appRoot = document.getElementById('orchardApp');
+      const boardGrid = document.getElementById('boardGrid');
+      const crateBed = document.getElementById('crateBed');
+      const colCoords = document.getElementById('colCoords');
+      const rowCoords = document.getElementById('rowCoords');
+      const sliceBoxOverlay = document.getElementById('sliceBoxOverlay');
+      const sliceFloatingTag = document.getElementById('sliceFloatingTag');
+      const p1Card = document.getElementById('p1Card');
+      const p2Card = document.getElementById('p2Card');
+      const p1Name = document.getElementById('p1Name');
+      const p2Name = document.getElementById('p2Name');
+      const p1Status = document.getElementById('p1Status');
+      const p2Status = document.getElementById('p2Status');
+      const p1Score = document.getElementById('p1Score');
+      const p2Score = document.getElementById('p2Score');
+      const remainingSweetCount = document.getElementById('remainingSweetCount');
+      const senseiBanner = document.getElementById('senseiBanner');
+      const senseiText = document.getElementById('senseiText');
+      const sendTurnLinkBtn = document.getElementById('sendTurnLinkBtn');
+      const resultBanner = document.getElementById('resultBanner');
+      const blitzTrack = document.getElementById('blitzTrack');
+      const blitzFill = document.getElementById('blitzFill');
+
+      const totalApples = () => state.rowLens.reduce((a, b) => a + b, 0);
+      const isVsAI = () => state.mode !== 'friend';
+      const activeAISkill = () => state.mode === 'quest' ? QUEST_BOARDS[state.questStageIdx].ai : (state.mode === 'daily' ? 'unbeatable' : state.aiSkill);
+
+      function applyLanguageUI() {
+        const t = T();
+        document.documentElement.lang = state.lang === 'zh' ? 'zh-Hant' : 'en';
+        document.title = t.docTitle;
+        document.getElementById('langEnBtn').classList.toggle('active', state.lang === 'en');
+        document.getElementById('langZhBtn').classList.toggle('active', state.lang === 'zh');
+
+        document.getElementById('appTitle').textContent = t.appTitle;
+        document.getElementById('appTagline').innerHTML = t.appTagline;
+        document.getElementById('shareOpenBtn').textContent = t.shareBtn;
+        document.getElementById('guideBtn').textContent = t.guideBtn;
+
+        document.getElementById('modeClassicTitle').textContent = t.modeClassicTitle;
+        document.getElementById('modeClassicSub').textContent = t.modeClassicSub;
+        document.getElementById('modeQuestTitle').textContent = t.modeQuestTitle;
+        document.getElementById('modeQuestSub').textContent = t.modeQuestSub;
+        document.getElementById('modeDailyTitle').textContent = t.modeDailyTitle;
+        document.getElementById('modeDailySub').textContent = t.modeDailySub;
+        document.getElementById('modeFriendTitle').textContent = t.modeFriendTitle;
+        document.getElementById('modeFriendSub').textContent = t.modeFriendSub;
+        document.getElementById('dailyNumTag').textContent = `#${todayPuzzle.dayNum}`;
+
+        document.getElementById('aiSkillLabel').textContent = t.aiSkillLabel;
+        document.getElementById('aiCasualBtn').textContent = t.aiCasual;
+        document.getElementById('aiSmartBtn').textContent = t.aiSmart;
+        document.getElementById('aiUnbeatableBtn').textContent = t.aiUnbeatable;
+        document.getElementById('dailyLabel').textContent = t.dailyLabel;
+        document.getElementById('dailyDescText').textContent = t.dailyDesc(todayPuzzle.dayNum, totalApples());
+        document.getElementById('duelLocalBtn').textContent = t.duelLocal;
+        document.getElementById('duelLinkBtn').textContent = t.duelLink;
+        document.getElementById('blitzLabel').textContent = t.blitzLabel;
+
+        document.getElementById('sweetLeftLabel').textContent = t.sweetLeft;
+        document.getElementById('undoBtn').textContent = t.undoBtn;
+        document.getElementById('hintBtn').textContent = t.hintBtn;
+        document.getElementById('xrayLabel').textContent = t.xrayLabel;
+        document.getElementById('resetBtn').textContent = t.resetBtn;
+        sendTurnLinkBtn.textContent = t.sendTurnLink;
+        document.getElementById('nextStageBtn').textContent = t.nextStageBtn;
+        document.getElementById('shareResultBtn').textContent = t.shareResultBtn;
+        document.getElementById('rewindMistakeBtn').textContent = t.rewindBtn;
+        document.getElementById('playAgainBtn').textContent = t.playAgainBtn;
+
+        document.getElementById('guideModalTitle').textContent = t.guideModalTitle;
+        document.getElementById('guideModalSub').textContent = t.guideModalSub;
+        document.getElementById('guideRule1').innerHTML = t.guideRule1;
+        document.getElementById('guideRule2').innerHTML = t.guideRule2;
+        document.getElementById('guideRule3').innerHTML = t.guideRule3;
+        document.getElementById('gotItGuideBtn').textContent = t.gotItBtn;
+
+        document.getElementById('shareModalTitle').textContent = t.shareModalTitle;
+        document.getElementById('shareModalSub').textContent = t.shareModalSub;
+        document.getElementById('shareBoxHeading').textContent = t.shareBoxHeading;
+        document.getElementById('shareBoxDesc').textContent = t.shareBoxDesc;
+        document.getElementById('copyChallengeUrlBtn').textContent = t.copyChallengeBtn;
+        document.getElementById('copyDuelTurnUrlBtn').textContent = t.copyDuelBtn;
+        document.getElementById('shareFeedbackMsg').textContent = t.shareFeedback;
+
+        if (state.mode === 'quest') renderQuestStrip();
+        buildBoard(false);
+        if (state.activeSlicePreview) {
+          const sp = state.activeSlicePreview;
+          showSliceOverlay(sp.r, sp.c, sp.mode, sp.confirmPrompt);
+        }
+        renderBannerFromState();
+        renderOutcomeFromState();
+        updateScoreboard();
+      }
+
+      function setBannerState(kind, data = {}) {
+        state.bannerState = kind ? { kind, data } : null;
+        renderBannerFromState();
+      }
+
+      function renderBannerFromState() {
+        if (!state.bannerState) { senseiBanner.classList.add('hidden'); return; }
+        const t = T();
+        const { kind, data } = state.bannerState;
+        let html = '';
+        if (kind === 'questTip') {
+          const st = t.stages[data.stageIdx];
+          html = `🗺️ <strong>${st.title}：</strong>${st.tip}`;
+        } else if (kind === 'hintSingle') html = t.bannerHintSingle(data.r + 1, data.c + 1);
+        else if (kind === 'hintMulti') html = t.bannerHintMulti(data.count, data.r + 1, data.c + 1);
+        else if (kind === 'hintLosing') html = t.bannerHintLosing;
+        else if (kind === 'linkLoaded') html = t.bannerLinkLoaded;
+        else if (kind === 'challengeLoaded') html = t.bannerChallengeLoaded;
+        else if (kind === 'linkRecorded') html = t.bannerLinkRecorded;
+        senseiText.innerHTML = html;
+        senseiBanner.classList.remove('hidden');
+        sendTurnLinkBtn.classList.toggle('hidden', !state.awaitingLinkSend);
+      }
+
+      function parseSanitizedLens(rawStr) {
+        if (!rawStr) return null;
+        const parts = rawStr.split('.').map(v => parseInt(v, 10));
+        if (parts.length < 2 || parts.length > 5 || parts.some(n => Number.isNaN(n))) return null;
+        const clamped = parts.map(n => Math.max(0, Math.min(10, n)));
+        for (let i = 1; i < clamped.length; i++) clamped[i] = Math.min(clamped[i], clamped[i - 1]);
+        const sum = clamped.reduce((a, b) => a + b, 0);
+        if (clamped[0] < 1 || sum < 2) return null;
+        return clamped;
+      }
+
+      function checkIncomingURLChallenge() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          if (params.has('duel')) {
+            const lens = parseSanitizedLens(params.get('duel'));
+            if (lens) {
+              state.mode = 'friend'; state.duelType = 'link';
+              state.rows = lens.length; state.cols = lens.length === 5 ? 10 : Math.max(5, lens[0]); state.rowLens = lens;
+              state.currentPlayer = params.get('turn') === '2' ? 2 : 1;
+              if (params.has('s')) {
+                const [s1, s2] = params.get('s').split('.').map(n => parseInt(n, 10) || 0);
+                state.p1Harvested = Math.max(0, Math.min(50, s1)); state.p2Harvested = Math.max(0, Math.min(50, s2));
+              }
+              syncModeTabsUI(); applyLanguageUI(); setBannerState('linkLoaded');
+              return true;
+            }
+          }
+          if (params.has('challenge')) {
+            const lens = parseSanitizedLens(params.get('challenge'));
+            if (lens) {
+              state.mode = 'classic'; state.aiSkill = 'unbeatable';
+              state.rows = lens.length; state.cols = lens.length === 5 ? 10 : Math.max(5, lens[0]); state.rowLens = lens;
+              syncModeTabsUI(); applyLanguageUI(); setBannerState('challengeLoaded');
+              return true;
+            }
+          }
+        } catch (_) {}
+        return false;
+      }
+
+      function renderQuestStrip() {
+        const wrap = document.getElementById('questControls');
+        const t = T();
+        wrap.innerHTML = '';
+        QUEST_BOARDS.forEach((st, idx) => {
+          const cleared = save.clearedStages.includes(st.id);
+          const active = idx === state.questStageIdx;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = active ? 'solid-btn' : 'warm-btn';
+          btn.style.whiteSpace = 'nowrap';
+          btn.textContent = t.stageBtn(st.id, cleared);
+          btn.title = t.stages[idx].title;
+          btn.addEventListener('click', () => { state.questStageIdx = idx; audio.tick(3); startNewRound(); });
+          wrap.appendChild(btn);
+        });
+      }
+
+      function syncModeTabsUI() {
+        document.querySelectorAll('.mode-card').forEach(c => c.classList.toggle('active', c.dataset.mode === state.mode));
+        document.querySelectorAll('.ai-pill').forEach(p => p.classList.toggle('active', p.dataset.ai === state.aiSkill));
+        document.querySelectorAll('.duel-pill').forEach(p => p.classList.toggle('active', p.dataset.duel === state.duelType));
+        document.getElementById('classicControls').classList.toggle('hidden', state.mode !== 'classic');
+        document.getElementById('questControls').classList.toggle('hidden', state.mode !== 'quest');
+        document.getElementById('dailyControls').classList.toggle('hidden', state.mode !== 'daily');
+        document.getElementById('friendControls').classList.toggle('hidden', state.mode !== 'friend');
+        if (state.mode === 'quest') renderQuestStrip();
+      }
+
+      function startNewRound() {
+        cancelAllAsyncWork();
+        Object.assign(state, {
+          busy: false, gameOver: false, winner: null, currentPlayer: 1,
+          p1Harvested: 0, p2Harvested: 0, turnNumber: 1, history: [], hintCells: [],
+          lastMoveRecord: null, outcomeState: null, awaitingLinkSend: false,
+          touchArmedCell: null, mousePoisonArmed: false, activeSlicePreview: null
+        });
+        state.lastAIMoveCells.clear();
+        resultBanner.classList.add('hidden');
+        sendTurnLinkBtn.classList.add('hidden');
+        hideSliceOverlay();
+
+        if (state.mode === 'classic' || state.mode === 'friend') {
+          state.rows = 5; state.cols = 10; state.rowLens = [10, 10, 10, 10, 10];
+          setBannerState(null);
+        } else if (state.mode === 'quest') {
+          const st = QUEST_BOARDS[state.questStageIdx];
+          state.rows = st.rows; state.cols = st.cols; state.rowLens = [...st.lens];
+          renderQuestStrip();
+          setBannerState('questTip', { stageIdx: state.questStageIdx });
+        } else if (state.mode === 'daily') {
+          state.rows = 5; state.cols = 10; state.rowLens = [...todayPuzzle.lens];
+          setBannerState(null);
+          document.getElementById('dailyDescText').textContent = T().dailyDesc(todayPuzzle.dayNum, totalApples());
+        }
+
+        buildBoard(true);
+        updateScoreboard();
+        if (state.blitz) startBlitzTimer();
+      }
+
+      function buildBoard(animate = false) {
+        const t = T();
+        colCoords.style.gridTemplateColumns = `repeat(${state.cols}, minmax(0, 1fr))`;
+        colCoords.innerHTML = Array.from({ length: state.cols }, (_, c) => `<span>${c + 1}</span>`).join('');
+        rowCoords.innerHTML = Array.from({ length: state.rows }, (_, r) => `<span>R${r + 1}</span>`).join('');
+
+        boardGrid.style.gridTemplateColumns = `repeat(${state.cols}, minmax(0, 1fr))`;
+        boardGrid.innerHTML = '';
+
+        const xrayWins = new Set();
+        if (state.xray && !state.gameOver) solveState(pad5(state.rowLens)).winMoves.forEach(m => xrayWins.add(`${m.r},${m.c}`));
+        const hints = new Set(state.hintCells.map(h => `${h.r},${h.c}`));
+
+        for (let r = 0; r < state.rows; r++) {
+          for (let c = 0; c < state.cols; c++) {
+            const hasApple = c < state.rowLens[r];
+            const cell = document.createElement('div');
+            cell.className = `apple-cell ${hasApple ? '' : 'is-empty'}`;
+            cell.dataset.r = r; cell.dataset.c = c;
+            if (state.lastAIMoveCells.has(`${r},${c}`)) cell.classList.add('last-ai-ghost');
+            if (hints.has(`${r},${c}`) && hasApple) cell.classList.add('hint-glow');
+
+            const dimple = document.createElement('div');
+            dimple.className = 'apple-dimple';
+            cell.appendChild(dimple);
+
+            if (hasApple) {
+              const sprite = document.createElement('div');
+              sprite.className = `apple-sprite ${animate ? 'appearing' : ''}`;
+              if (animate) sprite.style.animationDelay = `${(r + c) * 14}ms`;
+              const isPoison = r === 0 && c === 0;
+              sprite.innerHTML = isPoison ? poisonAppleSVG() : sweetAppleSVG(r * 11 + c * 7);
+              cell.appendChild(sprite);
+
+              if (isPoison) {
+                const tag = document.createElement('span');
+                tag.className = 'poison-tag';
+                tag.innerHTML = `☠<span class="poison-word">${t.poisonWord}</span>`;
+                cell.appendChild(tag);
+              } else if (state.xray && !state.gameOver) {
+                const badge = document.createElement('span');
+                const win = xrayWins.has(`${r},${c}`);
+                badge.className = `xray-badge ${win ? 'xray-win' : 'xray-lose'}`;
+                cell.appendChild(badge);
+                if (!win) cell.classList.add('xray-dim');
+              }
+            }
+            boardGrid.appendChild(cell);
+          }
+        }
+      }
+
+      function showSliceOverlay(r, c, mode = 'player', confirmPrompt = false) {
+        if (r < 0 || r >= state.rows || c < 0 || c >= state.rowLens[r]) { hideSliceOverlay(); return; }
+        const topLeftCell = boardGrid.querySelector(`.apple-cell[data-r="${r}"][data-c="${c}"]`);
+        const bottomRightCell = boardGrid.querySelector(`.apple-cell[data-r="${state.rows - 1}"][data-c="${state.cols - 1}"]`);
+        if (!topLeftCell || !bottomRightCell) return;
+
+        state.activeSlicePreview = { r, c, mode, confirmPrompt };
+        const bedRect = crateBed.getBoundingClientRect();
+        const tlRect = topLeftCell.getBoundingClientRect();
+        const brRect = bottomRightCell.getBoundingClientRect();
+
+        sliceBoxOverlay.style.left = `${tlRect.left - bedRect.left - 2}px`;
+        sliceBoxOverlay.style.top = `${tlRect.top - bedRect.top - 2}px`;
+        sliceBoxOverlay.style.width = `${brRect.right - tlRect.left + 4}px`;
+        sliceBoxOverlay.style.height = `${brRect.bottom - tlRect.top + 4}px`;
+
+        const isPoison = r === 0 && c === 0;
+        sliceBoxOverlay.className = `slice-box-overlay ${isPoison ? 'danger-slice' : (mode === 'ai' ? 'ai-slice' : '')}`;
+
+        let count = 0, activeRows = 0;
+        const maxW = state.rowLens[r] - c;
+        boardGrid.querySelectorAll('.apple-cell').forEach(el => {
+          el.classList.remove('in-slice', 'in-poison-slice');
+          const cr = Number(el.dataset.r), cc = Number(el.dataset.c);
+          if (cr >= r && cc >= c && cc < state.rowLens[cr]) {
+            el.classList.add(isPoison ? 'in-poison-slice' : 'in-slice');
+            count++;
+          }
+        });
+        for (let rr = r; rr < state.rows; rr++) if (state.rowLens[rr] > c) activeRows++;
+
+        const t = T();
+        sliceFloatingTag.classList.toggle('align-right', c >= Math.ceil(state.cols / 2));
+        sliceFloatingTag.textContent = mode === 'ai'
+          ? t.aiSlices(count)
+          : (isPoison
+            ? (totalApples() > 1 ? t.poisonWarn : t.forcedPoison)
+            : (confirmPrompt ? t.tapAgainSlice(count) : t.sliceTag(activeRows, maxW, count)));
+        sliceBoxOverlay.classList.remove('hidden');
+      }
+
+      function hideSliceOverlay() {
+        state.activeSlicePreview = null;
+        sliceBoxOverlay.classList.add('hidden');
+        boardGrid.querySelectorAll('.apple-cell').forEach(el => el.classList.remove('in-slice', 'in-poison-slice'));
+      }
+
+      function updateScoreboard() {
+        const t = T();
+        remainingSweetCount.textContent = Math.max(0, totalApples() - 1);
+        p1Score.textContent = `${state.p1Harvested} 🍎`;
+        p2Score.textContent = `${state.p2Harvested} 🍎`;
+        document.getElementById('undoBtn').disabled = state.busy || state.history.length === 0;
+        document.getElementById('lastMoveLabel').textContent = state.lastMoveRecord
+          ? t.lastMoveLog(t.whoLabels[state.lastMoveRecord.whoKey], state.lastMoveRecord.r + 1, state.lastMoveRecord.c + 1, state.lastMoveRecord.count)
+          : '';
+
+        p1Name.textContent = isVsAI() ? t.youFirst : t.player1;
+        p2Name.textContent = isVsAI() ? t.aiNames[activeAISkill()] : (state.duelType === 'link' ? t.friendLink : t.player2);
+
+        p1Card.className = `player-card ${!state.gameOver && !state.awaitingLinkSend && state.currentPlayer === 1 ? 'active-p1' : 'inactive-turn'}`;
+        p2Card.className = `player-card ${!state.gameOver && !state.awaitingLinkSend && state.currentPlayer === 2 ? 'active-p2' : 'inactive-turn'}`;
+
+        if (state.gameOver) {
+          p1Status.textContent = state.winner === 1 ? t.winnerStatus : t.atePoisonStatus;
+          p2Status.textContent = state.winner === 2 ? t.winnerStatus : t.atePoisonStatus;
+        } else if (state.awaitingLinkSend) {
+          p1Status.textContent = state.currentPlayer === 2 ? t.linkReadyStatus : t.waiting;
+          p2Status.textContent = state.currentPlayer === 1 ? t.linkReadyStatus : t.waiting;
+        } else if (state.currentPlayer === 1) {
+          p1Status.textContent = isVsAI() ? t.yourTurn : t.p1Turn;
+          p2Status.textContent = t.waiting;
+        } else {
+          p1Status.textContent = t.waiting;
+          p2Status.textContent = isVsAI() ? t.thinking : t.p2Turn;
+        }
+      }
+
+      function startBlitzTimer() {
+        stopBlitzTimer();
+        if (!state.blitz || state.gameOver || state.awaitingLinkSend || (isVsAI() && state.currentPlayer === 2)) {
+          blitzTrack.classList.add('hidden');
+          return;
+        }
+        blitzTrack.classList.remove('hidden');
+        state.blitzRemainingMs = 8000;
+        blitzFill.style.width = '100%';
+        const token = state.sessionId;
+        state.blitzInterval = setInterval(() => {
+          if (state.sessionId !== token) { stopBlitzTimer(); return; }
+          if (state.busy || state.gameOver || state.awaitingLinkSend) return;
+          state.blitzRemainingMs -= 100;
+          blitzFill.style.width = `${Math.max(0, (state.blitzRemainingMs / 8000) * 100)}%`;
+          if (state.blitzRemainingMs <= 0) {
+            stopBlitzTimer();
+            const legal = [];
+            for (let r = 0; r < state.rows; r++) {
+              for (let c = 0; c < state.rowLens[r]; c++) if (!(r === 0 && c === 0)) legal.push({ r, c });
+            }
+            const pick = legal.length ? legal[Math.floor(Math.random() * legal.length)] : { r: 0, c: 0 };
+            executeSlice(pick.r, pick.c, state.currentPlayer, true, false);
+          }
+        }, 100);
+      }
+
+      function stopBlitzTimer() {
+        if (state.blitzInterval) { clearInterval(state.blitzInterval); state.blitzInterval = null; }
+      }
+
+      function executeSlice(r, c, actor, bypassConfirm = false, fromAI = false) {
+        if ((state.busy && !fromAI) || state.gameOver || state.awaitingLinkSend || c >= state.rowLens[r]) return;
+        const isHuman = actor === 1 || !isVsAI();
+
+        if (r === 0 && c === 0 && totalApples() > 1 && isHuman && !bypassConfirm && !state.mousePoisonArmed) {
+          state.mousePoisonArmed = true;
+          showSliceOverlay(0, 0, 'player', true);
+          return;
+        }
+
+        stopBlitzTimer();
+        state.mousePoisonArmed = false;
+        state.touchArmedCell = null;
+        state.hintCells = [];
+        if (state.bannerState && state.bannerState.kind !== 'questTip') setBannerState(null);
+
+        if (isHuman) {
+          const analysisBefore = solveState(pad5(state.rowLens));
+          state.history.push({
+            rowLens: [...state.rowLens], currentPlayer: state.currentPlayer,
+            p1Harvested: state.p1Harvested, p2Harvested: state.p2Harvested, turnNumber: state.turnNumber,
+            lastAIMoveCells: new Set(state.lastAIMoveCells),
+            lastMoveRecord: state.lastMoveRecord ? { ...state.lastMoveRecord } : null,
+            wasWinning: analysisBefore.winning, bestMoveWas: analysisBefore.winMoves[0] || null
+          });
+        }
+
+        state.busy = true;
+        hideSliceOverlay();
+
+        const sliced = [];
+        for (let rr = r; rr < state.rows; rr++) {
+          for (let cc = c; cc < state.rowLens[rr]; cc++) sliced.push({ r: rr, c: cc });
+        }
+        state.lastAIMoveCells = (actor === 2 && isVsAI()) ? new Set(sliced.map(p => `${p.r},${p.c}`)) : new Set();
+
+        audio.slicePop(sliced.length, actor === 2 && isVsAI());
+        sliced.forEach(({ r: sr, c: sc }, i) => {
+          const el = boardGrid.querySelector(`.apple-cell[data-r="${sr}"][data-c="${sc}"] .apple-sprite`);
+          if (el) { el.style.animationDelay = `${Math.min(i * 13, 130)}ms`; el.classList.add('popping'); }
+        });
+
+        const whoKey = isVsAI() ? (actor === 1 ? 'you' : 'ai') : (actor === 1 ? 'p1' : 'p2');
+        state.lastMoveRecord = { whoKey, r, c, count: sliced.length };
+        if (actor === 1) state.p1Harvested += sliced.length; else state.p2Harvested += sliced.length;
+
+        scheduleTimeout(() => {
+          for (let rr = r; rr < state.rows; rr++) state.rowLens[rr] = Math.min(state.rowLens[rr], c);
+
+          if (r === 0 && c === 0) { concludeMatch(actor === 1 ? 2 : 1, { reasonKind: 'voluntary', whoKey }); return; }
+
+          if (totalApples() === 1) {
+            state.currentPlayer = actor === 1 ? 2 : 1;
+            buildBoard(false); updateScoreboard(); showSliceOverlay(0, 0, 'player', false);
+            scheduleTimeout(() => {
+              const victim = state.currentPlayer;
+              state.rowLens[0] = 0; hideSliceOverlay();
+              concludeMatch(victim === 1 ? 2 : 1, { reasonKind: 'forced', victim });
+            }, 650);
+            return;
+          }
+
+          if (actor === 2) state.turnNumber++;
+          state.currentPlayer = actor === 1 ? 2 : 1;
+          buildBoard(false);
+
+          if (isVsAI() && state.currentPlayer === 2) {
+            updateScoreboard();
+            runAITurn();
+          } else {
+            state.busy = false;
+            if (state.mode === 'friend' && state.duelType === 'link') {
+              state.awaitingLinkSend = true;
+              setBannerState('linkRecorded');
+            }
+            updateScoreboard();
+            if (state.blitz && !state.awaitingLinkSend) startBlitzTimer();
+          }
+        }, 270);
+      }
+
+      function runAITurn() {
+        scheduleTimeout(() => {
+          const skill = activeAISkill();
+          const info = solveState(pad5(state.rowLens));
+          const allLegal = [];
+          for (let r = 0; r < state.rows; r++) {
+            for (let c = 0; c < state.rowLens[r]; c++) if (!(r === 0 && c === 0)) allLegal.push({ r, c });
+          }
+          let move = null;
+          if (skill === 'casual' && Math.random() < 0.75) move = allLegal[Math.floor(Math.random() * allLegal.length)];
+          else if (skill === 'smart' && Math.random() < 0.35) move = allLegal[Math.floor(Math.random() * allLegal.length)];
+          else if (info.winMoves.length > 0) move = info.winMoves[Math.floor(Math.random() * info.winMoves.length)];
+          else move = info.trapMove || allLegal[0];
+
+          if (!move) { executeSlice(0, 0, 2, true, true); return; }
+          showSliceOverlay(move.r, move.c, 'ai', false);
+          scheduleTimeout(() => executeSlice(move.r, move.c, 2, true, true), 450);
+        }, 400);
+      }
+
+      function findTurningPointIndex() {
+        for (let i = state.history.length - 1; i >= 0; i--) if (state.history[i].wasWinning) return i;
+        return -1;
+      }
+
+      function concludeMatch(winner, details) {
+        stopBlitzTimer();
+        state.busy = false; state.gameOver = true; state.winner = winner; state.awaitingLinkSend = false;
+        state.outcomeState = { winner, ...details };
+        buildBoard(false); updateScoreboard();
+
+        if (winner === 1) {
+          audio.win();
+          if (isVsAI() && activeAISkill() === 'unbeatable') save.unbeatableWins++;
+          if (state.mode === 'quest') {
+            const stId = QUEST_BOARDS[state.questStageIdx].id;
+            if (!save.clearedStages.includes(stId)) save.clearedStages.push(stId);
+            renderQuestStrip();
+          }
+          if (state.mode === 'daily') save.dailyWonKey = todayPuzzle.key;
+          persist();
+        } else audio.lose();
+        renderOutcomeFromState();
+      }
+
+      function renderOutcomeFromState() {
+        if (!state.gameOver || !state.outcomeState) { resultBanner.classList.add('hidden'); return; }
+        const t = T();
+        const { winner, reasonKind, whoKey, victim } = state.outcomeState;
+        const humanWon = winner === 1;
+
+        resultBanner.classList.remove('hidden');
+        resultBanner.style.borderColor = humanWon ? 'rgba(70, 112, 52, 0.5)' : 'rgba(198, 120, 27, 0.5)';
+        document.getElementById('resultEmoji').textContent = humanWon ? '🏆' : '☠️';
+
+        const baseReason = reasonKind === 'voluntary'
+          ? t.voluntaryPoisonReason(t.whoLabels[whoKey])
+          : (!isVsAI() ? t.forcedPoisonPvP(victim) : (victim === 1 ? t.forcedPoisonHuman : t.forcedPoisonAI));
+
+        const titleEl = document.getElementById('resultTitle');
+        const sumEl = document.getElementById('resultSummary');
+        const nextStageBtn = document.getElementById('nextStageBtn');
+        const rewindBtn = document.getElementById('rewindMistakeBtn');
+
+        if (!isVsAI()) {
+          titleEl.textContent = t.pvpWinTitle(winner); sumEl.textContent = baseReason;
+          nextStageBtn.classList.add('hidden'); rewindBtn.classList.add('hidden');
+          return;
+        }
+        if (humanWon) {
+          titleEl.textContent = activeAISkill() === 'unbeatable' ? t.aiMasterWinTitle : t.aiNormalWinTitle;
+          sumEl.textContent = `${baseReason} ${t.turnsSuffix(state.turnNumber)}`;
+          nextStageBtn.classList.toggle('hidden', !(state.mode === 'quest' && state.questStageIdx < QUEST_BOARDS.length - 1));
+          rewindBtn.classList.add('hidden');
+        } else {
+          titleEl.textContent = t.aiLoseTitle;
+          const tpIdx = findTurningPointIndex();
+          if (tpIdx !== -1 && state.history[tpIdx].bestMoveWas) {
+            const bm = state.history[tpIdx].bestMoveWas;
+            sumEl.innerHTML = `${baseReason} ${t.insightSuffix(state.history[tpIdx].turnNumber, bm.r + 1, bm.c + 1)}`;
+            rewindBtn.classList.remove('hidden');
+          } else { sumEl.textContent = baseReason; rewindBtn.classList.add('hidden'); }
+          nextStageBtn.classList.add('hidden');
+        }
+      }
+
+      function cellCoordsFromEvent(e) {
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const cell = el && el.closest('.apple-cell');
+        return cell ? { r: Number(cell.dataset.r), c: Number(cell.dataset.c) } : null;
+      }
+
+      boardGrid.addEventListener('pointermove', (e) => {
+        if (state.busy || state.gameOver || state.awaitingLinkSend || e.pointerType !== 'mouse') return;
+        if (isVsAI() && state.currentPlayer === 2) return;
+        const pos = cellCoordsFromEvent(e);
+        if (!pos || pos.c >= state.rowLens[pos.r]) { state.mousePoisonArmed = false; hideSliceOverlay(); }
+        else {
+          if (!(pos.r === 0 && pos.c === 0)) state.mousePoisonArmed = false;
+          showSliceOverlay(pos.r, pos.c, 'player', state.mousePoisonArmed && pos.r === 0 && pos.c === 0);
+        }
+      });
+
+      boardGrid.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'mouse' && !state.busy && !state.gameOver) { state.mousePoisonArmed = false; hideSliceOverlay(); }
+      });
+
+      boardGrid.addEventListener('pointerup', (e) => {
+        if (state.busy || state.gameOver || state.awaitingLinkSend) return;
+        if (isVsAI() && state.currentPlayer === 2) return;
+        const pos = cellCoordsFromEvent(e);
+        if (!pos || pos.c >= state.rowLens[pos.r]) {
+          state.touchArmedCell = null; state.mousePoisonArmed = false; hideSliceOverlay(); return;
+        }
+        audio.init();
+        if (e.pointerType !== 'mouse') {
+          const sameArmed = state.touchArmedCell && state.touchArmedCell.r === pos.r && state.touchArmedCell.c === pos.c;
+          if (!sameArmed) { state.touchArmedCell = pos; audio.tick(2); showSliceOverlay(pos.r, pos.c, 'player', true); return; }
+          executeSlice(pos.r, pos.c, state.currentPlayer, true, false);
+          return;
+        }
+        executeSlice(pos.r, pos.c, state.currentPlayer, false, false);
+      });
+
+      document.getElementById('hintBtn').addEventListener('click', () => {
+        if (state.busy || state.gameOver || state.awaitingLinkSend) return;
+        audio.tick(4);
+        const info = solveState(pad5(state.rowLens));
+        if (info.winMoves.length > 0) {
+          const m = info.winMoves[0];
+          state.hintCells = info.winMoves.map(w => ({ r: w.r, c: w.c }));
+          buildBoard(false);
+          setBannerState(info.winMoves.length === 1 ? 'hintSingle' : 'hintMulti', { count: info.winMoves.length, r: m.r, c: m.c });
+        } else setBannerState('hintLosing');
+      });
+
+      function restoreHistoryEntry(snap) {
+        cancelAllAsyncWork();
+        Object.assign(state, {
+          busy: false, rowLens: [...snap.rowLens], currentPlayer: snap.currentPlayer,
+          p1Harvested: snap.p1Harvested, p2Harvested: snap.p2Harvested, turnNumber: snap.turnNumber,
+          lastAIMoveCells: new Set(snap.lastAIMoveCells),
+          lastMoveRecord: snap.lastMoveRecord ? { ...snap.lastMoveRecord } : null,
+          awaitingLinkSend: false, gameOver: false, winner: null, outcomeState: null,
+          hintCells: [], touchArmedCell: null, mousePoisonArmed: false
+        });
+        resultBanner.classList.add('hidden');
+        setBannerState(state.mode === 'quest' ? 'questTip' : null, { stageIdx: state.questStageIdx });
+        hideSliceOverlay(); buildBoard(false); updateScoreboard();
+        if (state.blitz) startBlitzTimer();
+      }
+
+      document.getElementById('undoBtn').addEventListener('click', () => { if (!state.busy && state.history.length > 0) { audio.tick(2); restoreHistoryEntry(state.history.pop()); } });
+      document.getElementById('rewindMistakeBtn').addEventListener('click', () => {
+        const idx = findTurningPointIndex();
+        if (idx === -1) return;
+        const snap = state.history[idx]; state.history = state.history.slice(0, idx);
+        restoreHistoryEntry(snap); document.getElementById('hintBtn').click();
+      });
+      document.getElementById('nextStageBtn').addEventListener('click', () => { if (state.questStageIdx < QUEST_BOARDS.length - 1) { state.questStageIdx++; startNewRound(); } });
+      document.getElementById('xrayBtn').addEventListener('click', () => {
+        state.xray = !state.xray; document.getElementById('xrayDot').style.background = state.xray ? '#56C242' : 'var(--ink-muted)';
+        audio.tick(3); buildBoard(false);
+      });
+      document.getElementById('blitzToggleBtn').addEventListener('click', () => {
+        state.blitz = !state.blitz; document.getElementById('blitzDot').style.background = state.blitz ? '#F57C00' : 'var(--ink-muted)';
+        audio.tick(4); if (state.blitz && !state.gameOver && !state.awaitingLinkSend) startBlitzTimer(); else { stopBlitzTimer(); blitzTrack.classList.add('hidden'); }
+      });
+      document.getElementById('resetBtn').addEventListener('click', () => { audio.tick(3); startNewRound(); });
+      document.getElementById('playAgainBtn').addEventListener('click', () => { audio.tick(3); startNewRound(); });
+
+      document.querySelectorAll('.mode-card').forEach(c => c.addEventListener('click', () => { state.mode = c.dataset.mode; syncModeTabsUI(); audio.tick(4); startNewRound(); }));
+      document.querySelectorAll('.ai-pill').forEach(p => p.addEventListener('click', () => { state.aiSkill = p.dataset.ai; syncModeTabsUI(); audio.tick(3); startNewRound(); }));
+      document.querySelectorAll('.duel-pill').forEach(p => p.addEventListener('click', () => { state.duelType = p.dataset.duel; syncModeTabsUI(); audio.tick(3); startNewRound(); }));
+
+      function setLanguage(lang) {
+        if (lang !== 'en' && lang !== 'zh') return;
+        state.lang = lang;
+        try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+        audio.tick(3);
+        applyLanguageUI();
+      }
+      document.getElementById('langEnBtn').addEventListener('click', () => setLanguage('en'));
+      document.getElementById('langZhBtn').addEventListener('click', () => setLanguage('zh'));
+
+      function legacyCopy(str) {
+        try {
+          const ta = document.createElement('textarea'); ta.value = str;
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+          return true;
+        } catch (_) { return false; }
+      }
+      function copyTextFallback(str) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(str).then(() => true).catch(() => legacyCopy(str));
+        }
+        return Promise.resolve(legacyCopy(str));
+      }
+      const buildShareURL = (q) => `${window.location.href.split('?')[0]}?${q}&lang=${state.lang}`;
+
+      async function shareOrCopy(title, text, url, feedbackEl, preferClipboardOnly = false) {
+        const isWebUrl = /^https?:/i.test(url);
+        if (!preferClipboardOnly && navigator.share && isWebUrl) {
+          try { await navigator.share({ title, text, url }); return true; }
+          catch (err) { if (err && err.name === 'AbortError') return false; }
+        }
+        const payload = isWebUrl ? `${text}\n${url}` : text;
+        await copyTextFallback(payload);
+        if (feedbackEl) { feedbackEl.classList.remove('hidden'); setTimeout(() => feedbackEl.classList.add('hidden'), 2800); }
+        return true;
+      }
+
+      sendTurnLinkBtn.addEventListener('click', async () => {
+        const t = T();
+        const ok = await shareOrCopy(t.shareTurnTitle, t.shareTurnText, buildShareURL(`duel=${state.rowLens.join('.')}&turn=${state.currentPlayer}&s=${state.p1Harvested}.${state.p2Harvested}`));
+        if (ok) { sendTurnLinkBtn.textContent = t.moveLinkCopied; setTimeout(() => { sendTurnLinkBtn.textContent = T().sendTurnLink; }, 2200); }
+      });
+
+      document.getElementById('shareResultBtn').addEventListener('click', async (e) => {
+        const btn = e.currentTarget; const t = T();
+        const modeTag = state.mode === 'daily' ? `${t.modeDailyTitle} #${todayPuzzle.dayNum}` : (state.mode === 'quest' ? t.stages[state.questStageIdx].title : t.modeClassicTitle);
+        const msg = state.winner === 1 ? t.shareScoreWin(modeTag, p2Name.textContent, state.turnNumber) : t.shareScoreLose(modeTag, p2Name.textContent);
+        const ok = await shareOrCopy(t.appTitle, msg, buildShareURL(''));
+        if (ok) { btn.textContent = t.copiedShort; setTimeout(() => { btn.textContent = T().shareResultBtn; }, 1800); }
+      });
+
+      const shareModal = document.getElementById('shareModal');
+      const shareFeedback = document.getElementById('shareFeedbackMsg');
+      document.getElementById('shareOpenBtn').addEventListener('click', () => shareModal.classList.remove('hidden'));
+      document.getElementById('closeShareBtn').addEventListener('click', () => shareModal.classList.add('hidden'));
+      shareModal.addEventListener('click', (e) => { if (e.target === shareModal) shareModal.classList.add('hidden'); });
+
+      document.getElementById('copyChallengeUrlBtn').addEventListener('click', () => {
+        const t = T(); shareOrCopy(t.shareChallengeTitle, t.shareChallengeText, buildShareURL(`challenge=${state.rowLens.join('.')}`), shareFeedback, true);
+      });
+      document.getElementById('copyDuelTurnUrlBtn').addEventListener('click', () => {
+        const t = T(); state.mode = 'friend'; state.duelType = 'link'; syncModeTabsUI();
+        shareOrCopy(t.shareDuelStartTitle, t.shareDuelStartText, buildShareURL(`duel=${state.rowLens.join('.')}&turn=${state.currentPlayer}&s=${state.p1Harvested}.${state.p2Harvested}`), shareFeedback, true);
+      });
+
+      const guideModal = document.getElementById('guideModal');
+      const closeGuide = () => guideModal.classList.add('hidden');
+      document.getElementById('guideBtn').addEventListener('click', () => guideModal.classList.remove('hidden'));
+      document.getElementById('closeGuideBtn').addEventListener('click', closeGuide);
+      document.getElementById('gotItGuideBtn').addEventListener('click', closeGuide);
+      guideModal.addEventListener('click', (e) => { if (e.target === guideModal) closeGuide(); });
+      document.getElementById('closeSenseiBtn').addEventListener('click', () => setBannerState(null));
+
+      let manualTheme = false;
+      document.getElementById('themeBtn').addEventListener('click', () => {
+        manualTheme = true;
+        const nxt = appRoot.dataset.ambiance === 'daylight' ? 'dusk' : 'daylight';
+        appRoot.dataset.ambiance = nxt;
+        document.getElementById('themeIcon').textContent = nxt === 'daylight' ? '🌙' : '☀️';
+      });
+      window.addEventListener('themechange', () => {
+        if (!manualTheme) {
+          const light = document.documentElement.classList.contains('light');
+          appRoot.dataset.ambiance = light ? 'daylight' : 'dusk';
+          document.getElementById('themeIcon').textContent = light ? '🌙' : '☀️';
+        }
+      });
+
+      document.getElementById('soundBtn').addEventListener('click', () => {
+        audio.enabled = !audio.enabled;
+        document.getElementById('soundIcon').textContent = audio.enabled ? '🔊' : '🔇';
+        if (audio.enabled) audio.tick(5);
+      });
+
+      window.addEventListener('resize', () => {
+        if (state.activeSlicePreview) {
+          const sp = state.activeSlicePreview;
+          showSliceOverlay(sp.r, sp.c, sp.mode, sp.confirmPrompt);
+        }
+      });
+
+      persist();
+      if (!checkIncomingURLChallenge()) {
+        syncModeTabsUI();
+        applyLanguageUI();
+        startNewRound();
+      }
+    })();
+  </script>
+</body>
+</html>
+
